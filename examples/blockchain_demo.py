@@ -69,6 +69,10 @@ except ImportError:
     logger.warning("PQC-FHE library not available, using mock implementations")
     PQC_FHE_AVAILABLE = False
 
+# What actually runs: the real libraries, or this file's mocks when they are not available.
+SIG_KIND = "ML-DSA-65 (liboqs)" if PQC_FHE_AVAILABLE else "mock signatures (the PQC-FHE library is not available)"
+FHE_KIND = "CKKS (DESILO)" if PQC_FHE_AVAILABLE else "a mock FHE engine (no encryption)"
+
 
 # ============================================================================
 # DATA MODELS
@@ -593,7 +597,7 @@ def demo_quantum_resistant_transactions():
     print("DEMO 1: QUANTUM-RESISTANT TRANSACTIONS")
     print("=" * 70)
     print("\nScenario: Token transfer with ML-DSA signatures")
-    print("Security: NIST FIPS 204 compliant, 192-bit post-quantum security\n")
+    print(f"Signatures: {SIG_KIND}\n")
     
     # Initialize blockchain
     blockchain = QuantumResistantBlockchain()
@@ -641,7 +645,7 @@ def demo_private_smart_contracts():
     print("DEMO 2: PRIVACY-PRESERVING SMART CONTRACTS")
     print("=" * 70)
     print("\nScenario: Confidential token contract with encrypted balances")
-    print("Security: FHE-encrypted state, homomorphic computation\n")
+    print(f"State: {FHE_KIND}\n")
     
     # Initialize contract engine
     engine = PrivateSmartContractEngine()
@@ -696,7 +700,7 @@ def demo_private_voting():
     print("DEMO 3: PRIVACY-PRESERVING VOTING SYSTEM")
     print("=" * 70)
     print("\nScenario: Encrypted on-chain voting with homomorphic tallying")
-    print("Security: Individual votes encrypted, only final tally revealed\n")
+    print(f"Votes: {FHE_KIND}\n")
     
     # Initialize contract engine
     engine = PrivateSmartContractEngine()
@@ -758,7 +762,7 @@ def demo_confidential_nft():
     print("DEMO 4: CONFIDENTIAL NFT SYSTEM")
     print("=" * 70)
     print("\nScenario: NFT with quantum-resistant ownership and encrypted metadata")
-    print("Security: ML-DSA ownership proofs, FHE-encrypted attributes\n")
+    print(f"Ownership: {SIG_KIND}; attributes: {FHE_KIND}\n")
     
     # Initialize managers
     wallet_manager = QuantumResistantWalletManager()
@@ -838,16 +842,15 @@ def run_all_demos():
     print("BLOCKCHAIN DEMO SUMMARY")
     print("=" * 70)
     print("\nCompleted Scenarios:")
-    print("  [OK] 1. Quantum-resistant transaction signing (ML-DSA)")
-    print("  [OK] 2. Privacy-preserving smart contracts (FHE)")
-    print("  [OK] 3. Encrypted voting system (homomorphic tallying)")
-    print("  [OK] 4. Confidential NFT system (encrypted metadata)")
-    print("\nSecurity Features Demonstrated:")
-    print("  - NIST FIPS 203/204 compliant cryptography")
-    print("  - Post-quantum secure signatures")
-    print("  - Homomorphic smart contract execution")
-    print("  - Encrypted state management")
-    print("  - Merkle tree verification")
+    print("  1. Transaction signing and verification")
+    print("  2. Smart contract on FHE-encrypted state")
+    print("  3. Voting with a homomorphic tally")
+    print("  4. NFT with encrypted metadata")
+    print("\nWhat ran (see README, Known issues):")
+    print(f"  - Signatures: {SIG_KIND}")
+    print(f"  - Encryption: {FHE_KIND}")
+    print("  - A Merkle root over each block's transactions")
+    print("  - The code wraps liboqs and DESILO; it is not a validated cryptographic module")
     print("\n" + "=" * 70)
 
 
