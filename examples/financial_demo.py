@@ -453,6 +453,9 @@ def run_financial_demo():
     
     client = FinancialClient("CLIENT_001")
     server = FinancialServer("SERVER_001")
+    # What actually runs: the real libraries, or this file's mocks when they are not installed.
+    fhe_kind = "a mock FHE engine (no encryption)" if type(client.fhe).__name__.startswith("Mock") else "CKKS (DESILO)"
+    sig_kind = "a SHA-256 mock (not a signature)" if type(client.pqc).__name__.startswith("Mock") else "ML-DSA-65"
     
     # === CREATE SAMPLE DATA ===
     logger.info("\n[DATA] Creating sample portfolio...")
@@ -480,12 +483,12 @@ def run_financial_demo():
     
     encrypt_time = time.time() - start_time
     logger.info(f"  Encryption time: {encrypt_time*1000:.2f} ms")
-    logger.info(f"  Request signed with ML-DSA-65")
+    logger.info(f"  Request signed with {sig_kind}")
     
     # === SIMULATE NETWORK TRANSMISSION ===
     logger.info("\n[NETWORK] Transmitting encrypted data...")
     logger.info("  Data is encrypted with FHE - server cannot read it")
-    logger.info("  Request authenticated with post-quantum signature")
+    logger.info("  The server does not verify the signature (README, Known issues 12)")
     
     # === SERVER: PROCESS ENCRYPTED DATA ===
     logger.info("\n[SERVER] Processing encrypted portfolio...")
@@ -497,8 +500,8 @@ def run_financial_demo():
     
     process_time = time.time() - start_time
     logger.info(f"  Processing time: {process_time*1000:.2f} ms")
-    logger.info(f"  Server never saw plaintext values!")
-    logger.info(f"  Response signed with ML-DSA-65")
+    logger.info("  The server decrypted the portfolio with the client's key to build the result (README, Known issues 14)")
+    logger.info(f"  Response signed with {sig_kind}, over the server id and a timestamp only (README, Known issues 13)")
     
     # === CLIENT: DECRYPT RESULTS ===
     logger.info("\n[CLIENT] Decrypting results...")
@@ -520,12 +523,11 @@ def run_financial_demo():
     logger.info("=" * 70)
     
     # === SECURITY SUMMARY ===
-    logger.info("\nSECURITY PROPERTIES:")
-    logger.info("  [OK] Data encrypted with FHE (CKKS scheme)")
-    logger.info("  [OK] Key exchange protected by ML-KEM-768 (quantum-resistant)")
-    logger.info("  [OK] Request/Response signed with ML-DSA-65 (quantum-resistant)")
-    logger.info("  [OK] Server computed on encrypted data (zero knowledge)")
-    logger.info("  [OK] Only client can decrypt results")
+    logger.info("\nWHAT THIS DEMO DID (see README, Known issues):")
+    logger.info(f"  - The portfolio was encrypted with {fhe_kind}")
+    logger.info("  - No key exchange took place: ML-KEM is not used")
+    logger.info(f"  - Request and response were signed with {sig_kind}; neither signature is verified")
+    logger.info("  - The server decrypted the data with the client's key; it did not compute on ciphertexts alone")
     
     return result
 

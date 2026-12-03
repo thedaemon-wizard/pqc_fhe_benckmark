@@ -558,8 +558,8 @@ def run_healthcare_demo():
     logger.info("PRIVACY-PRESERVING HEALTHCARE ANALYTICS DEMO")
     logger.info("=" * 70)
     logger.info("Scenario: Federated Cardiovascular Research Study")
-    logger.info("Security: ML-KEM-768 + ML-DSA-65 + CKKS FHE")
-    logger.info("Compliance: HIPAA, GDPR compliant - no PHI exposure")
+    logger.info("Building blocks: CKKS FHE and ML-DSA-65, or mocks when the libraries are missing")
+    logger.info("Compliance: none established; this demo is not a HIPAA or GDPR assessment")
     logger.info("=" * 70)
     
     # === SETUP HOSPITALS ===
@@ -570,6 +570,10 @@ def run_healthcare_demo():
         "HOSP_SOUTH": HospitalNode("HOSP_SOUTH"),
         "HOSP_EAST": HospitalNode("HOSP_EAST"),
     }
+    # What actually runs: the real libraries, or this file's mocks when they are not installed.
+    first = next(iter(hospitals.values()))
+    fhe_kind = "a mock FHE engine (no encryption)" if type(first.fhe).__name__.startswith("Mock") else "CKKS (DESILO)"
+    sig_kind = "a SHA-256 mock (not a signature)" if type(first.pqc).__name__.startswith("Mock") else "ML-DSA-65"
     
     # Load sample data for each hospital
     for hosp_id, hospital in hospitals.items():
@@ -609,14 +613,14 @@ def run_healthcare_demo():
         if "error" not in response:
             research_server.receive_hospital_data(response)
             logger.info(f"  [{hosp_id}] Encrypted {response['record_count']} records")
-            logger.info(f"  [{hosp_id}] Data signed with ML-DSA-65")
+            logger.info(f"  [{hosp_id}] Data signed with {sig_kind}")
         else:
             logger.warning(f"  [{hosp_id}] Error: {response['error']}")
     
     # === RESEARCH SERVER ANALYZES ===
     logger.info("\n[ANALYSIS] Research server performing federated computation...")
-    logger.info("  Server operates on ENCRYPTED data only")
-    logger.info("  No patient PHI is ever decrypted on server")
+    logger.info("  The server adds the hospitals' ciphertexts and scales the sum")
+    logger.info("  It then decrypts the aggregate itself, with a key it shares with the hospitals (README, Known issues 15)")
     
     start_time = time.time()
     result = research_server.perform_federated_analysis(shared_fhe)
@@ -640,12 +644,14 @@ def run_healthcare_demo():
     logger.info("=" * 70)
     
     # === COMPLIANCE SUMMARY ===
-    logger.info("\nCOMPLIANCE & SECURITY SUMMARY:")
-    logger.info("  [OK] HIPAA: No PHI transmitted in plaintext")
-    logger.info("  [OK] GDPR: Data minimization - only aggregates computed")
-    logger.info("  [OK] k-Anonymity: Minimum cohort size enforced")
-    logger.info("  [OK] Post-Quantum: ML-KEM-768 + ML-DSA-65 protection")
-    logger.info("  [OK] Audit Trail: All operations logged")
+    logger.info("\nWHAT THIS DEMO DID (see README, Known issues):")
+    logger.info(f"  - Each hospital encrypted its records with {fhe_kind}")
+    logger.info(f"  - Each hospital refuses a query that matches fewer than {MIN_COHORT_SIZE} patients")
+    logger.info(f"  - Each hospital signed its response with {sig_kind}; the server does not verify the signatures")
+    logger.info("  - No key exchange took place: the ML-KEM key pair is generated and not used")
+    logger.info("  - The research server decrypted the aggregate with a key it shares with the hospitals")
+    logger.info("  - Each hospital logged its queries in an audit log")
+    logger.info("  - No HIPAA or GDPR compliance is established by this demo")
     
     # Display audit logs
     logger.info("\nAUDIT LOG SUMMARY:")

@@ -1,11 +1,14 @@
 # Security Policy
 
+## Status
+
+This repository is an archived research prototype (December 2026). No version is supported or receives fixes. Known problems are listed in the README under [Status and known issues](README.md#status-and-known-issues).
+
 ## Supported Versions
 
-| Version | Supported          | Notes                                |
-| ------- | ------------------ | ------------------------------------ |
-| 1.0.x   | :white_check_mark: | Current release, actively maintained |
-| < 1.0   | :x:                | Pre-release, not supported           |
+| Version | Supported | Notes |
+| ------- | --------- | ----- |
+| all     | :x:       | Archived research prototype, not maintained |
 
 ## Reporting a Vulnerability
 
@@ -20,39 +23,33 @@ If you discover a security vulnerability in this project, please **do not** open
    - Potential impact assessment
    - Suggested fix (if available)
 
-3. **Response Time**: 
-   - Initial response within 48 hours
-   - Status update within 7 days
-   - Fix timeline based on severity
-
-### What to Expect
-
-- Acknowledgment of your report
-- Regular updates on investigation progress
-- Credit in release notes (unless you prefer anonymity)
-- Coordinated disclosure timeline
+3. **What happens**: reports are acknowledged and, since the repository is archived, recorded in the README's known issues rather than fixed. Reporters are credited there if they wish.
 
 ---
 
 ## Security Architecture
 
-### Cryptographic Standards Compliance
+### Algorithms Used
 
-This library implements NIST-approved post-quantum cryptographic standards:
+The code calls liboqs for these algorithms; it is not a validated cryptographic module:
 
-| Standard | Algorithm | Security Level | Status |
-|----------|-----------|----------------|--------|
-| FIPS 203 | ML-KEM-512/768/1024 | 1/3/5 | Implemented |
-| FIPS 204 | ML-DSA-44/65/87 | 2/3/5 | Implemented |
-| FIPS 205 | SLH-DSA | 1/3/5 | Planned |
+| Standard | Algorithm | NIST security category | Status |
+|----------|-----------|------------------------|--------|
+| FIPS 203 | ML-KEM-512/768/1024 | 1/3/5 | Through liboqs |
+| FIPS 204 | ML-DSA-44/65/87 | 2/3/5 | Through liboqs |
+| FIPS 205 | SLH-DSA | 1/3/5 | Not implemented |
 
-### Security Levels (NIST)
+### NIST Security Categories
 
-| Level | Classical Security | Quantum Security |
-|-------|-------------------|------------------|
-| 1 | AES-128 equivalent | SIKE-p434 |
-| 3 | AES-192 equivalent | SIKE-p610 |
-| 5 | AES-256 equivalent | SIKE-p751 |
+Each category is defined by the cost of a reference attack, classical or quantum:
+
+| Category | At least as hard to break as |
+|----------|------------------------------|
+| 1 | Key search on AES-128 |
+| 2 | Collision search on SHA-256 |
+| 3 | Key search on AES-192 |
+| 4 | Collision search on SHA-384 |
+| 5 | Key search on AES-256 |
 
 ---
 
