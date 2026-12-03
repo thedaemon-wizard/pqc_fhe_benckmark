@@ -174,11 +174,7 @@ class FHEConfig:
     scale_bits: int = 40
     num_scales: int = 60
     security_bits: int = 128
-<<<<<<< HEAD
     mode: str = 'gpu'                      # GPU-first; falls back to CPU if unavailable
-=======
-    mode: str = 'cpu'
->>>>>>> origin/main
     thread_count: int = 0
     use_bootstrap: bool = True
     use_full_bootstrap_key: bool = True
@@ -1427,7 +1423,6 @@ __all__ = [
     "create_gpu_accelerated_system",
 ]
 
-<<<<<<< HEAD
 def _load_version():
     import json, os
     _vf = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'version.json')
@@ -1438,9 +1433,6 @@ def _load_version():
         return "3.2.0"
 
 __version__ = _load_version()
-=======
-__version__ = "2.1.2"
->>>>>>> origin/main
 
 
 if __name__ == "__main__":

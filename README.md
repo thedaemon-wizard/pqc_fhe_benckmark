@@ -7,7 +7,32 @@
 [![Kubernetes](https://img.shields.io/badge/Kubernetes-Helm%20Chart-326ce5.svg)](https://helm.sh/)
 [![Prometheus](https://img.shields.io/badge/Prometheus-Monitoring-e6522c.svg)](https://prometheus.io/)
 
-Production-ready framework combining **Post-Quantum Cryptography (PQC)** with **Fully Homomorphic Encryption (FHE)** for enterprise security applications, featuring quantum threat simulation, security scoring, and multi-party computation.
+Research prototype combining **Post-Quantum Cryptography (PQC)** with **Fully Homomorphic Encryption (FHE)**, with quantum threat simulation, security scoring and multi-party computation experiments. See [Status and known issues](#status-and-known-issues) before using any of it.
+
+## Status and known issues
+
+**This repository is an archived research prototype (December 2026).** It is not maintained and is not for production use. Several printed "security summaries" in the demos claimed protections that the code does not provide; they now say only what ran. The problems below are recorded and not fixed, except item 17. The technical report in `docs/` predates these corrections.
+
+Reported privately on 2026-12-03 (items 1 to 13, all at commit `5e8641e`), or found while checking that report (items 14 to 18):
+
+1. `src/sector_benchmarks.py`: the FHE `mean+variance` and `weighted_sum` benchmarks time one plaintext multiplication, not the named computations.
+2. `examples/financial_demo.py`: no ML-KEM key exchange takes place (no encapsulation or decapsulation; `session_key` stays unset).
+3. `api/server.py`: with a liboqs that offers only the Kyber and Dilithium names, the algorithm comparison reports their sizes under the ML-KEM and ML-DSA names.
+4. `examples/healthcare_demo.py`: the ML-KEM key pair is generated and never used, and without liboqs the "signatures" are a SHA-256 mock.
+5. `tests/test_pqc_fhe.py`: the FHE round-trip checks compare with `zip` and never check the length, so an empty or short result passes.
+6. `src/sector_benchmarks.py`: the KEM benchmark's `throughput_mbps` multiplies the KEM rate by a nominal `data_size` that is never processed.
+7. `benchmarks/__init__.py`: `benchmark_classical_comparison` sets `message` only when `cryptography` imports, so without it the ML-DSA measurement fails (`cryptography` is a declared dependency).
+8. `src/pqc_fhe_integration.py`: `PQCConfig.use_hybrid` (default `True`) is never read. There is no X25519 component and no hybrid key exchange, although this README advertised one.
+9. `tests/test_pqc_fhe.py`: `test_deterministic_keygen` never uses its seed and only checks that two random key pairs differ.
+10. `api/server.py`: the sign and verify endpoints check ML-DSA-65's sizes for every parameter set, so correct ML-DSA-44 and ML-DSA-87 keys and signatures are refused.
+11. `tests/test_pqc_fhe.py`: `run_tests()` leaves out 13 of the 41 test classes, so running the file directly reports success without them.
+12. `examples/financial_demo.py`: neither the client nor the server verifies the ML-DSA signatures it receives.
+13. `examples/financial_demo.py`: the response signature covers only the server id and a timestamp, not the encrypted result, and the returned timestamp is made separately.
+14. `examples/financial_demo.py`: the server decrypts the client's portfolio with the client's key and builds the result from the plaintext; its encrypted computations are discarded.
+15. `examples/healthcare_demo.py`: the research server holds the decryption key and decrypts the aggregate itself. The demo does not establish HIPAA or GDPR compliance.
+16. `examples/blockchain_demo.py`: without the library it falls back to mock signatures and a mock FHE engine. It printed "NIST FIPS 203/204 compliant", but the code wraps liboqs and is not a validated cryptographic module.
+17. `pqc_fhe_integration.py` (top level) held two unresolved merge conflicts from 2026-03-29, so it did not import; they are resolved toward the newer side (GPU-first FHE mode, version read from `version.json`).
+18. `examples/blockchain_demo.py`: it passes `signature_algorithm=` to `PQCConfig`, which takes `sig_algorithm` (an enum), so with the top-level module importable it stops with a `TypeError`; before item 17's fix it stopped at the import.
 
 ## Documentation
 
@@ -306,7 +331,7 @@ Production-ready framework combining **Post-Quantum Cryptography (PQC)** with **
 - Classical vs PQC vulnerability comparison (Gidney-Ekera 2021 model)
 
 ### Security Scoring Framework
-- **NIST IR 8547** compliant PQC readiness assessment (0-100 score)
+- PQC readiness assessment based on **NIST IR 8547** (0-100 score; the project's own scoring, not a conformance test)
 - 5 weighted sub-scores: Algorithm Strength (25%), PQC Readiness (25%), Compliance (20%), Key Management (15%), Crypto Agility (15%)
 - Compliance checks for NIST IR 8547, NSA CNSA 2.0, FIPS 140-3, NIST SP 800-57
 - Migration plan generation (Phase 1-4: Assessment through Full Migration)
@@ -332,11 +357,10 @@ Production-ready framework combining **Post-Quantum Cryptography (PQC)** with **
 - Extended benchmark execution
 
 ### Previous Versions (v2.3.5)
-- Hybrid X25519 + ML-KEM key exchange (IETF draft-ietf-tls-ecdhe-mlkem)
+- Hybrid X25519 + ML-KEM key exchange was listed here, but it is not implemented (known issue 8)
 - Kubernetes Helm chart with HPA and GPU workers
 - Prometheus monitoring with pre-configured alerts
 - File-based logging with rotation
-=======
 # PQC-FHE Integration Platform
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -345,17 +369,15 @@ Production-ready framework combining **Post-Quantum Cryptography (PQC)** with **
 [![Kubernetes](https://img.shields.io/badge/Kubernetes-Helm%20Chart-326ce5.svg)](https://helm.sh/)
 [![Prometheus](https://img.shields.io/badge/Prometheus-Monitoring-e6522c.svg)](https://prometheus.io/)
 
-Production-ready framework combining **Post-Quantum Cryptography (PQC)** with **Fully Homomorphic Encryption (FHE)** for enterprise security applications.
+Research prototype combining **Post-Quantum Cryptography (PQC)** with **Fully Homomorphic Encryption (FHE)**; see [Status and known issues](#status-and-known-issues).
 
 
 ## What's New in v2.3.5 Complete
 
-🔐 **Hybrid X25519 + ML-KEM Key Exchange**
-- Defense-in-depth security combining classical and post-quantum cryptography
-- IETF draft-ietf-tls-ecdhe-mlkem compliant
+🔐 **Hybrid X25519 + ML-KEM Key Exchange**: not implemented (`PQCConfig.use_hybrid` is never read; known issue 8)
 
 ☸️ **Kubernetes Deployment**
-- Production-ready Helm chart
+- Helm chart
 - Horizontal Pod Autoscaling (2-10 replicas)
 - GPU worker support with NVIDIA device plugin
 
@@ -373,10 +395,10 @@ Production-ready framework combining **Post-Quantum Cryptography (PQC)** with **
 
 | Feature | Technology | Status |
 |---------|------------|--------|
-| Post-Quantum KEM | ML-KEM-512/768/1024 (FIPS 203) | Production |
-| Post-Quantum Signatures | ML-DSA-44/65/87 (FIPS 204) | Production |
-| Hybrid Key Exchange | X25519 + ML-KEM-768 | Production |
-| Homomorphic Encryption | CKKS (DESILO FHE) | Production |
+| Post-Quantum KEM | ML-KEM-512/768/1024 (FIPS 203, through liboqs) | Prototype |
+| Post-Quantum Signatures | ML-DSA-44/65/87 (FIPS 204, through liboqs) | Prototype |
+| Hybrid Key Exchange | X25519 + ML-KEM-768 | Not implemented (known issue 8) |
+| Homomorphic Encryption | CKKS (DESILO FHE) | Prototype |
 | Dynamic QPU Discovery | API → JSON cache → fallback, least_busy, basis_gates | **v3.4.0** |
 | IBM Quantum QPU Noise | Real T1/T2/gate errors from IBM Quantum | **v3.3.0** |
 | FHE Bootstrap Optimization | Deferred ~24GB key loading | **v3.3.0** |
@@ -387,8 +409,8 @@ Production-ready framework combining **Post-Quantum Cryptography (PQC)** with **
 | Security Scoring | NIST IR 8547 Compliance | **v3.0.0** |
 | MPC-HE Inference | 2-Party DESILO Multiparty | **v3.0.0** |
 | GPU Acceleration | cuStateVec / RTX 6000 PRO Blackwell 96GB | **v3.2.0** |
-| Kubernetes Deployment | Helm Chart | Production |
-| Monitoring | Prometheus + Grafana | Production |
+| Kubernetes Deployment | Helm Chart | Prototype |
+| Monitoring | Prometheus + Grafana | Prototype |
 
 ## Quick Start
 
