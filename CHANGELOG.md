@@ -2,6 +2,20 @@
 
 All notable changes to the PQC-FHE Integration Platform.
 
+## 2026-12-03 - Claims corrected, repository archived
+
+### Changed
+- **Status**: the repository is an archived research prototype, not maintained and not for production use (README, Status and known issues; SECURITY.md).
+- **Demos**: the financial, healthcare and blockchain demos print what actually ran (the real libraries or this repository's mocks) instead of their "[OK]" security summaries, which claimed an ML-KEM key exchange, verified signatures, computation on ciphertexts alone and HIPAA/GDPR or FIPS 203/204 compliance that the code does not provide.
+- **README**: "Production-ready" and "Production" statuses replaced, the hybrid X25519 + ML-KEM exchange marked as not implemented, a stray merge marker removed.
+- **SECURITY.md**: no supported versions; the security-category table corrected (it named broken SIKE parameter sets as the quantum levels).
+
+### Fixed
+- **`pqc_fhe_integration.py`** (top level): two unresolved merge conflicts left by the 2026-03-29 update, which made the module fail to import, resolved toward the newer side.
+
+### Known issues
+- Seventeen problems, thirteen of them reported privately on 2026-12-03, are listed in the README and not fixed; an eighteenth, the merge conflicts above, is fixed.
+
 ## [3.5.0] - 2026-03-29
 
 ### Fixed
