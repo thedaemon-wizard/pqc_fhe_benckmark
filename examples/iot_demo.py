@@ -6,11 +6,10 @@ PQC-FHE IoT Security Demo
 Demonstrates secure IoT data aggregation using Post-Quantum Cryptography
 and Fully Homomorphic Encryption.
 
-Use Cases:
-- Smart grid meter aggregation (privacy-preserving energy monitoring)
-- Industrial IoT sensor fusion (confidential manufacturing data)
-- Smart city traffic analysis (anonymous vehicle counting)
-- Healthcare wearables (private health metrics)
+Use Cases (the three demos below):
+- Smart grid meter aggregation
+- Healthcare wearables
+- Industrial IoT sensor fusion
 
 Architecture:
                     ┌─────────────────────────────────────┐
@@ -25,11 +24,12 @@ Architecture:
     │ (FHE Encrypted)   │   │ (FHE Encrypted)   │   │ (FHE Encrypted)   │
     └───────────────────┘   └───────────────────┘   └───────────────────┘
 
-Security Properties:
-- Quantum-resistant key exchange (ML-KEM-768)
-- Data encrypted during aggregation (CKKS FHE)
-- Server never sees raw sensor values
-- End-to-end privacy preservation
+Status (README, Known issues 20):
+- This file calls an API that pqc_fhe_integration.py does not have, so with that
+  module importable every demo stops with a TypeError; without it the demos run
+  on this file's mocks, which carry the values in plaintext and sign nothing.
+- One processor encrypts, aggregates and decrypts: no party is kept from the values.
+- No key exchange takes place; the ML-KEM key pairs made at registration are unused.
 
 References:
 - NIST IR 8259A: IoT Device Cybersecurity Capability Core Baseline
@@ -652,13 +652,20 @@ class IoTNetworkSimulator:
                 sensor_type, {}
             ).get("unit", ""),
             "computation_time_ms": round(result.computation_time_ms, 2),
-            "privacy_preserved": True,
+            "aggregated_under_encryption": self.processor.fhe is not None,
         }
 
 
 # =============================================================================
 # Demo Scenarios
 # =============================================================================
+
+def _what_runs(processor) -> Tuple[str, str]:
+    """What the processor actually uses: the real libraries, or this file's mocks (README, Known issues 20)."""
+    fhe_kind = "CKKS (DESILO)" if processor.fhe is not None else "none (a mock that carries the values in plaintext)"
+    sig_kind = "ML-DSA-65" if processor.pqc is not None else "none (no signatures without the PQC library)"
+    return fhe_kind, sig_kind
+
 
 def demo_smart_grid():
     """
@@ -691,14 +698,15 @@ def demo_smart_grid():
         print(f"    - {d['device_id']} at {d['location']}")
     print(f"    ... and {len(devices) - 3} more")
     
-    print("\n[2] Encrypted Data Collection")
+    print("\n[2] Data Collection")
     print("-" * 40)
     
     # Simulate readings (typical household: 500-2000W)
     readings = network.collect_readings(base_value=1200.0, noise_range=800.0)
-    print(f"    Collected {len(readings)} encrypted readings")
-    print(f"    Data encrypted with CKKS FHE")
-    print(f"    Signatures: ML-DSA-65")
+    fhe_kind, sig_kind = _what_runs(network.processor)
+    print(f"    Collected {len(readings)} readings")
+    print(f"    Encryption: {fhe_kind}")
+    print(f"    Signatures: {sig_kind}")
     
     # Verify signatures
     verified = 0
@@ -708,7 +716,7 @@ def demo_smart_grid():
             verified += 1
     print(f"    Verified: {verified}/{len(readings)} signatures valid")
     
-    print("\n[3] Privacy-Preserving Aggregation")
+    print("\n[3] Aggregation")
     print("-" * 40)
     
     # Aggregate without seeing individual values
@@ -720,19 +728,24 @@ def demo_smart_grid():
     print(f"    Aggregation Type: {result['aggregation_type']}")
     print(f"    Devices Included: {result['device_count']}")
     print(f"    Computation Time: {result['computation_time_ms']} ms")
-    print(f"    Privacy Preserved: {result['privacy_preserved']}")
+    print(f"    Aggregated under encryption: {result['aggregated_under_encryption']}")
     
-    print("\n[4] Decrypted Result (at authorized endpoint only)")
+    print("\n[4] Result (decrypted by the same processor that aggregated)")
     print("-" * 40)
     print(f"    Total Grid Load: {result['result_value']} {result['unit']}")
     print(f"    Average per Meter: {result['result_value'] / result['device_count']:.1f} {result['unit']}")
     
-    print("\n[5] Security Analysis")
+    print("\n[5] What this demo did (see README, Known issues)")
     print("-" * 40)
-    print("    Quantum Resistance: ML-KEM-768, ML-DSA-65 (NIST Level 3)")
-    print("    Data Privacy: FHE encryption (server never sees raw values)")
-    print("    Forward Secrecy: Per-session key exchange")
-    print("    Integrity: All readings signed with ML-DSA")
+    if network.processor.fhe is not None:
+        print("    Readings encrypted with CKKS; the processor that aggregated them holds the key and decrypted the sum")
+    else:
+        print("    Nothing was encrypted: the mock carried the values in plaintext")
+    if network.processor.pqc is not None:
+        print(f"    Readings signed with ML-DSA-65: {verified} of {len(readings)} verified; the signatures do not cover the encrypted value")
+    else:
+        print("    Nothing was signed: there are no signatures without the PQC library")
+    print("    No key exchange took place: the ML-KEM key pairs made at registration are not used")
 
 
 def demo_healthcare_wearables():
@@ -762,17 +775,19 @@ def demo_healthcare_wearables():
     print("-" * 40)
     devices = network.device_manager.list_devices()
     print(f"    Registered {len(devices)} patient monitors")
-    print(f"    Security Level: NIST Level 3 (192-bit equivalent)")
+    fhe_kind, sig_kind = _what_runs(network.processor)
+    has_keys = network.processor.pqc is not None
+    print(f"    Credentials: {'ML-KEM-768 and ML-DSA-65 key pairs' if has_keys else 'none (no PQC library)'}")
     
     print("\n[2] Vital Signs Collection")
     print("-" * 40)
     
     # Simulate heart rate readings (normal range: 60-100 bpm)
     readings = network.collect_readings(base_value=75.0, noise_range=15.0)
-    print(f"    Collected {len(readings)} encrypted heart rate readings")
-    print(f"    Individual values: NEVER visible to server")
+    print(f"    Collected {len(readings)} heart rate readings")
+    print(f"    Encryption: {fhe_kind}")
     
-    print("\n[3] Ward-Level Analytics (Encrypted)")
+    print("\n[3] Ward-Level Analytics")
     print("-" * 40)
     
     result = network.aggregate_and_report(
@@ -781,22 +796,23 @@ def demo_healthcare_wearables():
     )
     
     print(f"    Computing average heart rate across ward...")
-    print(f"    Homomorphic operations: ADD, MULTIPLY (scalar)")
+    homomorphic = network.processor.fhe is not None
+    print(f"    Operations: {'homomorphic ADD and scalar MULTIPLY' if homomorphic else 'plain addition and division (mock)'}")
     print(f"    Computation time: {result['computation_time_ms']} ms")
     
-    print("\n[4] Clinical Insight (Authorized Medical Staff Only)")
+    print("\n[4] Ward average (decrypted by the same processor that aggregated)")
     print("-" * 40)
     print(f"    Ward Average Heart Rate: {result['result_value']:.1f} {result['unit']}")
     
     status = "NORMAL" if 60 <= result['result_value'] <= 100 else "ALERT"
     print(f"    Status: {status}")
     
-    print("\n[5] Compliance Summary")
+    print("\n[5] What this demo did (see README, Known issues)")
     print("-" * 40)
-    print("    HIPAA: Individual PHI never exposed")
-    print("    Data minimization: Only aggregate shared")
-    print("    Audit trail: All operations logged (encrypted)")
-    print("    Quantum-safe: Prepared for future threats")
+    print("    Only the ward average is reported; the processor that computed it can decrypt every reading")
+    print(f"    Encryption: {fhe_kind}")
+    print(f"    Signatures: {sig_kind}" + ("; none is verified here" if has_keys else ""))
+    print("    No HIPAA or other compliance is established by this demo")
 
 
 def demo_industrial_iot():
@@ -827,13 +843,14 @@ def demo_industrial_iot():
     print(f"    Deployed {network.num_devices} temperature sensors")
     print(f"    Location: Cleanroom Manufacturing Facility")
     
-    print("\n[2] Encrypted Data Collection")
+    print("\n[2] Data Collection")
     print("-" * 40)
     
     # Industrial temperature (controlled environment: 20-24C)
     readings = network.collect_readings(base_value=22.0, noise_range=2.0)
-    print(f"    Collected {len(readings)} encrypted readings")
-    print(f"    Encryption: CKKS with 40-bit precision")
+    fhe_kind, _ = _what_runs(network.processor)
+    print(f"    Collected {len(readings)} readings")
+    print(f"    Encryption: {fhe_kind}")
     
     print("\n[3] Supply Chain Data Sharing")
     print("-" * 40)
@@ -843,10 +860,9 @@ def demo_industrial_iot():
         aggregation_type="average"
     )
     
-    print("    Partner receives: Average temperature only")
-    print("    Partner cannot see: Individual sensor values")
-    print("    Partner cannot see: Sensor locations")
-    print("    Partner cannot see: Production volume")
+    print("    Shared report: the average temperature only")
+    print("    Not in the report: individual values, sensor locations, production volume")
+    print("    No partner is modelled: one processor encrypts, aggregates and decrypts")
     
     print("\n[4] Shared Analytics")
     print("-" * 40)
@@ -855,12 +871,12 @@ def demo_industrial_iot():
     in_spec = 20 <= result['result_value'] <= 24
     print(f"    Specification Compliance: {'PASS' if in_spec else 'FAIL'}")
     
-    print("\n[5] Trade Secret Protection")
+    print("\n[5] What this demo did (see README, Known issues)")
     print("-" * 40)
-    print("    Protected Information:")
-    print("      - Exact temperature profiles (competitive advantage)")
-    print("      - Sensor placement (process optimization)")
-    print("      - Production scheduling (capacity intelligence)")
+    print("    Kept out of the shared report: temperature profiles, sensor placement, production scheduling")
+    print(f"    Encryption: {fhe_kind}")
+    if network.processor.fhe is not None:
+        print("    The processor that produced the report holds the decryption key")
 
 
 def run_all_demos():
@@ -879,39 +895,31 @@ def run_all_demos():
         ("Industrial IoT", demo_industrial_iot),
     ]
     
+    failed = []
     for name, demo_func in demos:
         try:
             demo_func()
         except Exception as e:
+            failed.append(name)
             logger.error(f"Demo '{name}' failed: {e}")
             import traceback
             traceback.print_exc()
     
     print("\n" + "=" * 70)
-    print("ALL DEMOS COMPLETED")
+    if failed:
+        print(f"{len(failed)} OF {len(demos)} DEMOS FAILED: {', '.join(failed)}")
+    else:
+        print("ALL DEMOS COMPLETED")
     print("=" * 70)
     print("""
-    Key Takeaways:
+    What these demos show (see README, Known issues 20):
     
-    1. Post-Quantum Security
-       - ML-KEM-768 for key exchange (quantum-resistant)
-       - ML-DSA-65 for device attestation (quantum-resistant)
-       - Ready for "harvest now, decrypt later" threats
-    
-    2. Privacy-Preserving Computation
-       - FHE enables computation on encrypted data
-       - Server never sees raw sensor values
-       - Only aggregate results decrypted
-    
-    3. Regulatory Compliance
-       - HIPAA: Protected health information never exposed
-       - GDPR: Data minimization through aggregation
-       - Industry 4.0: Trade secrets protected
-    
-    4. Future-Proof Architecture
-       - NIST-approved algorithms (FIPS 203/204)
-       - Hybrid classical+PQC supported
-       - GPU acceleration available
+    - Without the crypto modules they run on this file's mocks: the
+      values travel in plaintext and nothing is signed.
+    - With them, every demo stops: this file calls an API that
+      pqc_fhe_integration.py does not have.
+    - No key exchange, compliance (HIPAA, GDPR or other) or hybrid
+      classical+PQC scheme is demonstrated here.
     """)
 
 

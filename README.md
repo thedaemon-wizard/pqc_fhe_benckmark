@@ -13,7 +13,7 @@ Research prototype combining **Post-Quantum Cryptography (PQC)** with **Fully Ho
 
 **This repository is an archived research prototype (December 2026).** It is not maintained and is not for production use. Several printed "security summaries" in the demos claimed protections that the code does not provide; they now say only what ran. The problems below are recorded and not fixed, except item 17. The technical report in `docs/` predates these corrections.
 
-Reported privately on 2026-12-03 (items 1 to 13, all at commit `5e8641e`), or found while checking that report (items 14 to 18):
+Reported privately on 2026-12-03 (items 1 to 13, all at commit `5e8641e`), found while checking that report (items 14 to 18), or found on 2026-12-04 while checking the correction (items 19 to 21):
 
 1. `src/sector_benchmarks.py`: the FHE `mean+variance` and `weighted_sum` benchmarks time one plaintext multiplication, not the named computations.
 2. `examples/financial_demo.py`: no ML-KEM key exchange takes place (no encapsulation or decapsulation; `session_key` stays unset).
@@ -33,6 +33,9 @@ Reported privately on 2026-12-03 (items 1 to 13, all at commit `5e8641e`), or fo
 16. `examples/blockchain_demo.py`: without the library it falls back to mock signatures and a mock FHE engine. It printed "NIST FIPS 203/204 compliant", but the code wraps liboqs and is not a validated cryptographic module.
 17. `pqc_fhe_integration.py` (top level) held two unresolved merge conflicts from 2026-03-29, so it did not import; they are resolved toward the newer side (GPU-first FHE mode, version read from `version.json`).
 18. `examples/blockchain_demo.py`: it passes `signature_algorithm=` to `PQCConfig`, which takes `sig_algorithm` (an enum), so with the top-level module importable it stops with a `TypeError`; before item 17's fix it stopped at the import.
+19. `requirements.txt` held an unresolved merge conflict over `vitaldb` (from 2026-03-20), so `pip install -r requirements.txt`, the install step below, stopped with "Invalid requirement". It is resolved toward the side item 17 took: `vitaldb>=1.0.0`, listed as `yfinance` is in the same optional section.
+20. `examples/iot_demo.py` is written against another API: it builds `PQCKeyManager` and `FHEEngine` without their configuration and calls `generate_keypair`, and `sign` and `verify` with an algorithm argument, none of which the top-level module has. With that module importable (item 17) every demo stops with a `TypeError`; without it the demos run on the file's mocks, which carry the values in plaintext and sign nothing. Either way the suite printed "ALL DEMOS COMPLETED" and takeaways claiming HIPAA and GDPR compliance, an ML-KEM key exchange, a server that never sees raw values and a hybrid classical+PQC scheme. It now counts the demos that failed and prints only what ran.
+21. `pqc_fhe_integration.py` (top level and `src/`) printed "NIST FIPS 203/204/205 compliant PQC operations" and said so in its docstrings. Like item 16, it wraps liboqs and is not a validated cryptographic module; it now says that.
 
 ## Documentation
 
