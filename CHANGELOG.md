@@ -2,6 +2,11 @@
 
 All notable changes to the PQC-FHE Integration Platform.
 
+## 2026-12-04 - History rewritten for author addresses
+
+### Changed
+- **History**: commits that carried a personal e-mail address now carry the author's GitHub no-reply address. No file changed, but the ids of those commits and of every later commit on `main` did, so the report's commit `5e8641e` is now `eef99cc` (README, Status and known issues). The tags v2.3.4 and v2.3.5 point to the rewritten commits; v3.2.0 and v3.5.0 are unchanged.
+
 ## 2026-12-04 - Remaining claims corrected
 
 ### Changed

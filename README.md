@@ -13,7 +13,7 @@ Research prototype combining **Post-Quantum Cryptography (PQC)** with **Fully Ho
 
 **This repository is an archived research prototype (December 2026).** It is not maintained and is not for production use. Several printed "security summaries" in the demos claimed protections that the code does not provide; they now say only what ran. The problems below are recorded and not fixed, except item 17. The technical report in `docs/` predates these corrections.
 
-Reported privately on 2026-12-03 (items 1 to 13, all at commit `5e8641e`), found while checking that report (items 14 to 18), or found on 2026-12-04 while checking the correction (items 19 to 21):
+Reported privately on 2026-12-03 (items 1 to 13, all at commit `eef99cc`, which was `5e8641e` until the author addresses in this repository's history were rewritten on 2026-12-04; the files are unchanged), found while checking that report (items 14 to 18), or found on 2026-12-04 while checking the correction (items 19 to 21):
 
 1. `src/sector_benchmarks.py`: the FHE `mean+variance` and `weighted_sum` benchmarks time one plaintext multiplication, not the named computations.
 2. `examples/financial_demo.py`: no ML-KEM key exchange takes place (no encapsulation or decapsulation; `session_key` stays unset).
