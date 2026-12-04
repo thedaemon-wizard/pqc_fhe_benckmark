@@ -2,6 +2,18 @@
 
 All notable changes to the PQC-FHE Integration Platform.
 
+## 2026-12-04 - Remaining claims corrected
+
+### Changed
+- **IoT demo**: reports how many demos failed instead of "ALL DEMOS COMPLETED", and prints what ran instead of its compliance and security takeaways (README, Known issues 20).
+- **`pqc_fhe_integration.py`** (top level and `src/`): no longer prints or states "NIST FIPS 203/204/205 compliant" (Known issues 21).
+
+### Fixed
+- **`requirements.txt`**: an unresolved merge conflict over `vitaldb` that made `pip install -r requirements.txt` fail (Known issues 19).
+
+### Known issues
+- Three more problems (19 to 21) were found while checking the correction of 2026-12-03; 19 is fixed, 20 and 21 are corrected in what the code says, not in what it does.
+
 ## 2026-12-03 - Claims corrected, repository archived
 
 ### Changed
