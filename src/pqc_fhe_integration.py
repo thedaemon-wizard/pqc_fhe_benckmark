@@ -9,7 +9,8 @@ CHANGELOG from v2.0.0:
 - Added comprehensive docstrings with DESILO API references
 
 This module provides:
-1. NIST FIPS 203/204/205 compliant PQC operations (ML-KEM, ML-DSA, SLH-DSA)
+1. PQC operations with the FIPS 203, 204 and 205 algorithms (ML-KEM, ML-DSA, SLH-DSA) through liboqs,
+   which is not a validated cryptographic module
 2. DESILO FHE integration for encrypted computation (API compliant)
 3. Hybrid cryptography (X25519 + ML-KEM-768)
 4. Secure key management and transport
@@ -231,7 +232,8 @@ class PQCKeyManager:
     """
     Post-Quantum Cryptography Key Manager
     
-    Provides NIST FIPS 203/204/205 compliant key operations using liboqs.
+    Provides key operations with the FIPS 203, 204 and 205 algorithms through liboqs
+    (not a validated cryptographic module).
     
     Features:
         - ML-KEM key encapsulation (FIPS 203)
@@ -1508,7 +1510,7 @@ if __name__ == "__main__":
     print(f"PQC-FHE Integration Library v{__version__}")
     print("=" * 50)
     print("\nThis library provides:")
-    print("1. NIST FIPS 203/204/205 compliant PQC operations")
+    print("1. PQC operations with the FIPS 203/204/205 algorithms through liboqs (not a validated module)")
     print("2. DESILO FHE integration (API compliant)")
     print("3. Hybrid cryptography support")
     print("4. Safe bootstrap with automatic value scaling")
